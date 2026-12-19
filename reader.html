@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="hi" translate="no">
 <head>
 <meta charset="UTF-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>पढ़ें — जैन समीक्षा</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
@@ -253,6 +254,8 @@
       document.getElementById('hint').style.display = 'block';
       setTimeout(() => document.getElementById('hint').style.display = 'none', 5000);
       buildBook(v.height / v.width, start);
+      /* Mobile aada (landscape) ho to seedha bada padhne wala roop kholo */
+      if(window.innerHeight < 520 && window.innerWidth > window.innerHeight){ zLevel = 1; zOpen(); }
     }).catch(err => {
       status.innerHTML = 'पुस्तक नहीं खुल सकी। 🙏<br><br><a style="color:#ffd" href="'+file+'" download>यहाँ से डाउनलोड करें</a>';
       console.error(err);
