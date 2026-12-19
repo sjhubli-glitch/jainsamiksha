@@ -6,7 +6,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#c2570c">
 <link rel="icon" href="icon-192.png">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>पढ़ें — जैन समीक्षा</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -57,7 +57,8 @@
   .zbar{height:56px;flex:0 0 56px;background:var(--saffron);display:grid;grid-template-columns:44px 1fr 44px 44px 44px;gap:8px;align-items:center;padding:0 10px;color:#fff}
   .zbar button{height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.2);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
   .zbar .zt{text-align:center;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
-  #zscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+  #zscroll{flex:1 1 0;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior:contain}
+  #zscroll canvas{transform-origin:0 0}
   #zscroll canvas{display:block;margin:10px auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
   .zfoot{height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:center;gap:14px}
   .zfoot button{height:46px;min-width:110px;border:0;border-radius:23px;background:var(--saffron);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
@@ -194,10 +195,10 @@
   /* ---------- Zoom: ek panna bada karke padhna ---------- */
   const zoomEl = document.getElementById('zoom'), zscroll = document.getElementById('zscroll');
   let zPage = 0, zLevel = 1, zToken = 0;
-  async function zRender(keepPos){
+  async function zRender(keepPos, focus){
     const tok = ++zToken;
-    const fx = keepPos ? (zscroll.scrollLeft + zscroll.clientWidth/2) / Math.max(1, zscroll.scrollWidth) : 0;
-    const fy = keepPos ? (zscroll.scrollTop + zscroll.clientHeight/2) / Math.max(1, zscroll.scrollHeight) : 0;
+    /* focus = {fx, fy, sx, sy}: page ka kaunsa hissa (0-1) screen ke kis point (px) par rahe */
+    if(keepPos && !focus) focus = {fx:(zscroll.scrollLeft + zscroll.clientWidth/2) / Math.max(1, zscroll.scrollWidth), fy:(zscroll.scrollTop + zscroll.clientHeight/2) / Math.max(1, zscroll.scrollHeight), sx:zscroll.clientWidth/2, sy:zscroll.clientHeight/2};
     document.getElementById('zt').textContent = 'पृष्ठ ' + (zPage+1) + ' / ' + pdf.numPages;
     document.getElementById('zprev').disabled = zPage <= 0;
     document.getElementById('znext').disabled = zPage >= pdf.numPages - 1;
@@ -213,9 +214,9 @@
     await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
     if(tok !== zToken) return;
     zscroll.innerHTML = ''; zscroll.appendChild(c);
-    if(keepPos){
-      zscroll.scrollLeft = fx * zscroll.scrollWidth - zscroll.clientWidth/2;
-      zscroll.scrollTop = fy * zscroll.scrollHeight - zscroll.clientHeight/2;
+    if(focus){
+      zscroll.scrollLeft = focus.fx * zscroll.scrollWidth - focus.sx;
+      zscroll.scrollTop = focus.fy * zscroll.scrollHeight - focus.sy;
     } else { zscroll.scrollTop = 0; zscroll.scrollLeft = 0; }
   }
   function zOpen(){
@@ -234,6 +235,42 @@
   document.getElementById('zplus').onclick = () => { zLevel = Math.min(3.5, zLevel + .35); zRender(true); };
   document.getElementById('zminus').onclick = () => { zLevel = Math.max(.8, zLevel - .35); zRender(true); };
   document.getElementById('stage').addEventListener('dblclick', zOpen);
+
+  /* ---------- Do ungli se zoom (pinch) — apna, taaki screen na hile ---------- */
+  let pz = null;
+  function tdist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  zoomEl.addEventListener('touchstart', e => {
+    e.stopPropagation();                      // peeche wali kitab na hile
+    if(e.touches.length === 2){
+      const c = zscroll.querySelector('canvas'); if(!c) return;
+      const r = zscroll.getBoundingClientRect();
+      const mx = (e.touches[0].clientX + e.touches[1].clientX)/2 - r.left;
+      const my = (e.touches[0].clientY + e.touches[1].clientY)/2 - r.top;
+      pz = {d0: tdist(e.touches), s: 1, c, mx, my,
+            fx: (zscroll.scrollLeft + mx) / Math.max(1, zscroll.scrollWidth),
+            fy: (zscroll.scrollTop + my) / Math.max(1, zscroll.scrollHeight),
+            ox: zscroll.scrollLeft + mx - c.offsetLeft, oy: zscroll.scrollTop + my - c.offsetTop};
+      c.style.transformOrigin = pz.ox + 'px ' + pz.oy + 'px';
+    }
+  }, {passive:false});
+  zoomEl.addEventListener('touchmove', e => {
+    e.stopPropagation();
+    if(pz && e.touches.length === 2){
+      e.preventDefault();
+      pz.s = Math.max(.5, Math.min(3, tdist(e.touches) / pz.d0));
+      pz.c.style.transform = 'scale(' + pz.s + ')';
+    }
+  }, {passive:false});
+  zoomEl.addEventListener('touchend', e => {
+    e.stopPropagation();
+    if(pz && e.touches.length < 2){
+      const p = pz; pz = null;
+      const nl = Math.max(.8, Math.min(3.5, zLevel * p.s));
+      if(Math.abs(nl - zLevel) > .03){ zLevel = nl; zRender(true, {fx:p.fx, fy:p.fy, sx:p.mx, sy:p.my}); }
+      else p.c.style.transform = '';
+    }
+  });
+
 
   /* ---------- Poori screen (address bar chhupana) ---------- */
   function isFS(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
