@@ -78,7 +78,7 @@
 <div id="status">पुस्तक खुल रही है… कृपया प्रतीक्षा करें 🙏<div class="barwrap"><div class="barfill" id="fill"></div></div></div>
 
 <div id="stage"><div id="book"></div></div>
-<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए ◀ ▶ · पढ़ने के लिए 🔍 बड़ा या दो उँगली से फैलाएँ</div>
+<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए ◀ ▶ · पढ़ने के लिए 🔍 बड़ा दबाएँ</div>
 
 <div class="foot" id="foot" style="display:none">
   <button id="prev" title="पिछला पन्ना">◀</button>
@@ -236,43 +236,11 @@
   document.getElementById('zminus').onclick = () => { zLevel = Math.max(.8, zLevel - .35); zRender(true); };
   document.getElementById('stage').addEventListener('dblclick', zOpen);
 
-  /* ---------- Do ungli se zoom (pinch) — apna, taaki screen na hile ---------- */
-  let pz = null;
-  function tdist(t){ return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
-  zoomEl.addEventListener('touchstart', e => {
-    e.stopPropagation();                      // peeche wali kitab na hile
-    if(e.touches.length === 2){
-      const c = zscroll.querySelector('canvas'); if(!c) return;
-      const r = zscroll.getBoundingClientRect();
-      const mx = (e.touches[0].clientX + e.touches[1].clientX)/2 - r.left;
-      const my = (e.touches[0].clientY + e.touches[1].clientY)/2 - r.top;
-      pz = {d0: tdist(e.touches), s: 1, c, mx, my,
-            fx: (zscroll.scrollLeft + mx) / Math.max(1, zscroll.scrollWidth),
-            fy: (zscroll.scrollTop + my) / Math.max(1, zscroll.scrollHeight),
-            ox: zscroll.scrollLeft + mx - c.offsetLeft, oy: zscroll.scrollTop + my - c.offsetTop};
-      c.style.transformOrigin = pz.ox + 'px ' + pz.oy + 'px';
-    }
-  }, {passive:false});
-  zoomEl.addEventListener('touchmove', e => {
-    e.stopPropagation();
-    if(pz && e.touches.length === 2){
-      e.preventDefault();
-      pz.s = Math.max(.5, Math.min(3, tdist(e.touches) / pz.d0));
-      pz.c.style.transform = 'scale(' + pz.s + ')';
-    }
-  }, {passive:false});
-  zoomEl.addEventListener('touchend', e => {
-    e.stopPropagation();
-    if(pz && e.touches.length < 2){
-      const p = pz; pz = null;
-      const nl = Math.max(.8, Math.min(3.5, zLevel * p.s));
-      if(Math.abs(nl - zLevel) > .03){ zLevel = nl; zRender(true, {fx:p.fx, fy:p.fy, sx:p.mx, sy:p.my}); }
-      else p.c.style.transform = '';
-    }
-  });
+  /* Zoom wale roop ke touch peeche ki kitab tak na pahunchein */
+  ['touchstart','touchmove','touchend'].forEach(t => zoomEl.addEventListener(t, e => e.stopPropagation()));
 
 
-  /* ---------- Kitab par do ungli lagane par panna na palte — seedha bada roop khule ---------- */
+  /* ---------- Kitab par do ungli lagane par panna na palte ---------- */
   let multi = false;
   window.addEventListener('touchstart', e => {
     if(zoomEl.classList.contains('on')) return;
@@ -291,7 +259,6 @@
     if(e.touches.length === 0){
       multi = false;
       if(flip){ const n = flip.getCurrentPageIndex(); flip.turnToPage(n); update(n); }
-      zOpen();
     }
   }, {capture:true});
 
