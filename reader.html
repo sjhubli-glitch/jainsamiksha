@@ -187,7 +187,7 @@
 
   /* ---------- Zoom: ek panna bada karke padhna ---------- */
   const zoomEl = document.getElementById('zoom'), zscroll = document.getElementById('zscroll');
-  let zPage = 0, zLevel = window.innerWidth < 700 ? 1.8 : 1.15, zToken = 0;
+  let zPage = 0, zLevel = 1, zToken = 0;
   async function zRender(keepPos){
     const tok = ++zToken;
     const fx = keepPos ? (zscroll.scrollLeft + zscroll.clientWidth/2) / Math.max(1, zscroll.scrollWidth) : 0;
