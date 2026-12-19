@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="google" content="notranslate">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c2570c">
+<link rel="icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>पढ़ें — जैन समीक्षा</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
@@ -21,6 +24,8 @@
          font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;
          padding:0 12px;text-decoration:none;white-space:nowrap}
   .bar a:hover{background:rgba(255,255,255,.3)}
+  .rt{display:flex;gap:6px}
+  .bar .fsbtn,.zbar .fsbtn{font-size:20px}
   .name{font-size:16px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;text-align:center}
 
   /* ---------- Book area ---------- */
@@ -49,7 +54,7 @@
   .foot .zbtn{width:auto;border-radius:23px;padding:0 14px;font-size:16px;font-weight:600;font-family:inherit;background:#2f7d32}
   #zoom{position:fixed;inset:0;background:#3d322a;z-index:50;display:none;flex-direction:column}
   #zoom.on{display:flex}
-  .zbar{height:56px;flex:0 0 56px;background:var(--saffron);display:grid;grid-template-columns:44px 1fr 44px 44px;gap:8px;align-items:center;padding:0 10px;color:#fff}
+  .zbar{height:56px;flex:0 0 56px;background:var(--saffron);display:grid;grid-template-columns:44px 1fr 44px 44px 44px;gap:8px;align-items:center;padding:0 10px;color:#fff}
   .zbar button{height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.2);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
   .zbar .zt{text-align:center;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
   #zscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
@@ -66,7 +71,7 @@
 <div class="bar">
   <a href="index.html" title="वापस">←<span class="dltxt">&nbsp;सूची</span></a>
   <div class="name" id="name">पुस्तक</div>
-  <a id="dl" href="#" download>⬇<span class="dltxt">&nbsp;डाउनलोड</span></a>
+  <div class="rt"><a href="#" class="fsbtn" title="पूरी स्क्रीन">⛶</a><a id="dl" href="#" download>⬇<span class="dltxt">&nbsp;डाउनलोड</span></a></div>
 </div>
 
 <div id="status">पुस्तक खुल रही है… कृपया प्रतीक्षा करें 🙏<div class="barwrap"><div class="barfill" id="fill"></div></div></div>
@@ -87,6 +92,7 @@
     <div class="zt" id="zt">पृष्ठ 1</div>
     <button id="zminus" title="छोटा">−</button>
     <button id="zplus" title="बड़ा">+</button>
+    <button class="fsbtn" title="पूरी स्क्रीन">⛶</button>
   </div>
   <div id="zscroll"></div>
   <div class="zfoot">
@@ -218,7 +224,7 @@
     zoomEl.classList.add('on'); zRender(false);
   }
   function zGo(d){ zPage = Math.max(0, Math.min(pdf.numPages-1, zPage + d)); zRender(false); }
-  document.getElementById('zopen').onclick = zOpen;
+  document.getElementById('zopen').onclick = () => { if(window.innerWidth < 900 && !isFS()) goFS(); zOpen(); };
   document.getElementById('zclose').onclick = () => {
     zoomEl.classList.remove('on');
     if(flip){ around(zPage); flip.turnToPage(zPage); update(zPage); }
@@ -228,6 +234,21 @@
   document.getElementById('zplus').onclick = () => { zLevel = Math.min(3.5, zLevel + .35); zRender(true); };
   document.getElementById('zminus').onclick = () => { zLevel = Math.max(.8, zLevel - .35); zRender(true); };
   document.getElementById('stage').addEventListener('dblclick', zOpen);
+
+  /* ---------- Poori screen (address bar chhupana) ---------- */
+  function isFS(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function goFS(){
+    const el = document.documentElement;
+    try{ (el.requestFullscreen || el.webkitRequestFullscreen).call(el, {navigationUI:'hide'}); }catch(e){}
+  }
+  function toggleFS(e){
+    if(e) e.preventDefault();
+    if(isFS()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFS();
+  }
+  document.querySelectorAll('.fsbtn').forEach(b => {
+    if(!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) b.style.display = 'none';
+    b.addEventListener('click', toggleFS);
+  });
 
   /* Screen ghoomne / size badalne par wahi panna khula rahe */
   let rt, lastW = window.innerWidth; window.addEventListener('resize', () => {
