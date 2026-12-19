@@ -240,28 +240,6 @@
   ['touchstart','touchmove','touchend'].forEach(t => zoomEl.addEventListener(t, e => e.stopPropagation()));
 
 
-  /* ---------- Kitab par do ungli lagane par panna na palte ---------- */
-  let multi = false;
-  window.addEventListener('touchstart', e => {
-    if(zoomEl.classList.contains('on')) return;
-    if(e.touches.length >= 2){
-      multi = true; e.stopPropagation(); if(e.cancelable) e.preventDefault();
-      /* pehli ungli se shuru hua adhura palatna radd karo */
-      if(flip){ try{ flip.isUserTouch = false; flip.isUserMove = false; if(flip.ui) flip.ui.touchPoint = null; }catch(err){} }
-    }
-  }, {capture:true, passive:false});
-  window.addEventListener('touchmove', e => {
-    if(multi){ e.stopPropagation(); if(e.cancelable) e.preventDefault(); }
-  }, {capture:true, passive:false});
-  window.addEventListener('touchend', e => {
-    if(!multi) return;
-    e.stopPropagation();
-    if(e.touches.length === 0){
-      multi = false;
-      if(flip){ const n = flip.getCurrentPageIndex(); flip.turnToPage(n); update(n); }
-    }
-  }, {capture:true});
-
   /* ---------- Poori screen (address bar chhupana) ---------- */
   function isFS(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
   function goFS(){
