@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>पढ़ें — जैन समीक्षा</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -43,6 +43,20 @@
   .barfill{height:100%;width:0;background:#f0b35a;transition:width .2s}
   .hint{position:fixed;bottom:calc(var(--foot) + 6px);left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:13px;z-index:4}
 
+
+  /* ---------- Zoom (padhne ke liye bada) ---------- */
+  .foot .zbtn{width:auto;border-radius:23px;padding:0 14px;font-size:16px;font-weight:600;font-family:inherit;background:#2f7d32}
+  #zoom{position:fixed;inset:0;background:#3d322a;z-index:50;display:none;flex-direction:column}
+  #zoom.on{display:flex}
+  .zbar{height:56px;flex:0 0 56px;background:var(--saffron);display:grid;grid-template-columns:44px 1fr 44px 44px;gap:8px;align-items:center;padding:0 10px;color:#fff}
+  .zbar button{height:40px;border:0;border-radius:8px;background:rgba(255,255,255,.2);color:#fff;font-size:20px;font-weight:700;cursor:pointer}
+  .zbar .zt{text-align:center;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
+  #zscroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y pinch-zoom}
+  #zscroll canvas{display:block;margin:10px auto;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+  .zfoot{height:62px;flex:0 0 62px;display:flex;align-items:center;justify-content:center;gap:14px}
+  .zfoot button{height:46px;min-width:110px;border:0;border-radius:23px;background:var(--saffron);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
+  .zfoot button:disabled{opacity:.4}
+  @media (max-width:520px){ .pbox .lbl{display:none} .pbox{padding:0 10px} .foot{gap:8px} }
   @media (max-width:520px){ .dltxt{display:none} .name{font-size:14px} }
 </style>
 </head>
@@ -57,12 +71,27 @@
 <div id="status">पुस्तक खुल रही है… कृपया प्रतीक्षा करें 🙏<div class="barwrap"><div class="barfill" id="fill"></div></div></div>
 
 <div id="stage"><div id="book"></div></div>
-<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए कोने को खींचें या ◀ ▶ दबाएँ</div>
+<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए ◀ ▶ दबाएँ · पढ़ने के लिए 🔍 बड़ा दबाएँ</div>
 
 <div class="foot" id="foot" style="display:none">
   <button id="prev" title="पिछला पन्ना">◀</button>
-  <div class="pbox">पृष्ठ <input id="pg" type="number" min="1" value="1"><span class="of" id="of">/ 0</span></div>
+  <div class="pbox"><span class="lbl">पृष्ठ</span> <input id="pg" type="number" min="1" value="1"><span class="of" id="of">/ 0</span></div>
   <button id="next" title="अगला पन्ना">▶</button>
+  <button id="zopen" class="zbtn" title="पढ़ने के लिए बड़ा करें">🔍 बड़ा</button>
+</div>
+
+<div id="zoom">
+  <div class="zbar">
+    <button id="zclose" title="बंद करें">✕</button>
+    <div class="zt" id="zt">पृष्ठ 1</div>
+    <button id="zminus" title="छोटा">−</button>
+    <button id="zplus" title="बड़ा">+</button>
+  </div>
+  <div id="zscroll"></div>
+  <div class="zfoot">
+    <button id="zprev">◀ पिछला</button>
+    <button id="znext">अगला ▶</button>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -150,13 +179,60 @@
     around(n); flip.turnToPage(n); update(n);
   });
   document.addEventListener('keydown', e => {
-    if(!flip || document.activeElement === pgInput) return;
+    if(!flip || document.activeElement === pgInput || zoomEl.classList.contains('on')) return;
     if(e.key === 'ArrowRight') flip.flipNext();
     if(e.key === 'ArrowLeft') flip.flipPrev();
   });
+
+  /* ---------- Zoom: ek panna bada karke padhna ---------- */
+  const zoomEl = document.getElementById('zoom'), zscroll = document.getElementById('zscroll');
+  let zPage = 0, zLevel = window.innerWidth < 700 ? 1.8 : 1.15, zToken = 0;
+  async function zRender(keepPos){
+    const tok = ++zToken;
+    const fx = keepPos ? (zscroll.scrollLeft + zscroll.clientWidth/2) / Math.max(1, zscroll.scrollWidth) : 0;
+    const fy = keepPos ? (zscroll.scrollTop + zscroll.clientHeight/2) / Math.max(1, zscroll.scrollHeight) : 0;
+    document.getElementById('zt').textContent = 'पृष्ठ ' + (zPage+1) + ' / ' + pdf.numPages;
+    document.getElementById('zprev').disabled = zPage <= 0;
+    document.getElementById('znext').disabled = zPage >= pdf.numPages - 1;
+    const page = await pdf.getPage(zPage + 1);
+    if(tok !== zToken) return;
+    const v1 = page.getViewport({scale:1});
+    const cssW = Math.round(Math.min(window.innerWidth - 20, 900) * zLevel);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vp = page.getViewport({scale: cssW / v1.width * dpr});
+    const c = document.createElement('canvas');
+    c.width = vp.width; c.height = vp.height;
+    c.style.width = cssW + 'px'; c.style.height = Math.round(cssW * v1.height / v1.width) + 'px';
+    await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+    if(tok !== zToken) return;
+    zscroll.innerHTML = ''; zscroll.appendChild(c);
+    if(keepPos){
+      zscroll.scrollLeft = fx * zscroll.scrollWidth - zscroll.clientWidth/2;
+      zscroll.scrollTop = fy * zscroll.scrollHeight - zscroll.clientHeight/2;
+    } else { zscroll.scrollTop = 0; zscroll.scrollLeft = 0; }
+  }
+  function zOpen(){
+    if(!pdf) return;
+    zPage = flip ? flip.getCurrentPageIndex() : 0;
+    zoomEl.classList.add('on'); zRender(false);
+  }
+  function zGo(d){ zPage = Math.max(0, Math.min(pdf.numPages-1, zPage + d)); zRender(false); }
+  document.getElementById('zopen').onclick = zOpen;
+  document.getElementById('zclose').onclick = () => {
+    zoomEl.classList.remove('on');
+    if(flip){ around(zPage); flip.turnToPage(zPage); update(zPage); }
+  };
+  document.getElementById('zprev').onclick = () => zGo(-1);
+  document.getElementById('znext').onclick = () => zGo(1);
+  document.getElementById('zplus').onclick = () => { zLevel = Math.min(3.5, zLevel + .35); zRender(true); };
+  document.getElementById('zminus').onclick = () => { zLevel = Math.max(.8, zLevel - .35); zRender(true); };
+  document.getElementById('stage').addEventListener('dblclick', zOpen);
+
   /* Screen ghoomne / size badalne par wahi panna khula rahe */
-  let rt; window.addEventListener('resize', () => {
+  let rt, lastW = window.innerWidth; window.addEventListener('resize', () => {
     clearTimeout(rt);
+    if(Math.abs(window.innerWidth - lastW) < 40) return;   // keyboard khulne par reload na ho
+    if(zoomEl.classList.contains('on')) return;
     rt = setTimeout(() => { const n = flip ? flip.getCurrentPageIndex() : 0; location.hash = 'p' + (n+1); location.reload(); }, 400);
   });
 
