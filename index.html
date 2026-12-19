@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>जैन समीक्षा — धार्मिक ग्रंथ भंडार</title>
+<meta name="description" content="जैन धर्म की पुस्तकें — ऑनलाइन पढ़ें और मुफ़्त डाउनलोड करें।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Serif+Devanagari:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --saffron:#c2570c; --saffron-dark:#9a3f06; --gold:#d9a441;
+    --cream:#fbf6ec; --card:#ffffff; --ink:#2b2118; --muted:#6f6254; --line:#eadfcb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Noto Sans Devanagari",system-ui,sans-serif;background:var(--cream);color:var(--ink);line-height:1.5}
+
+  /* ---------- Header ---------- */
+  header{background:linear-gradient(135deg,#8a3305,#c2570c 60%,#d9822b);color:#fff;text-align:center;padding:34px 16px 30px}
+  .mantra{font-size:14px;letter-spacing:1px;opacity:.9}
+  header h1{font-family:"Noto Serif Devanagari",serif;font-size:clamp(30px,6vw,46px);margin:6px 0 4px}
+  header p{font-size:clamp(15px,2.6vw,18px);opacity:.95}
+  .divider{width:90px;height:3px;background:var(--gold);margin:14px auto 0;border-radius:2px}
+
+  /* ---------- Search ---------- */
+  .tools{max-width:1100px;margin:22px auto 0;padding:0 16px}
+  .search{width:100%;height:48px;border:1.5px solid var(--line);border-radius:10px;padding:0 16px;font:inherit;font-size:16px;background:#fff}
+  .search:focus{outline:none;border-color:var(--saffron)}
+  .count{margin-top:10px;color:var(--muted);font-size:14px}
+
+  /* ---------- Book grid: fixed-size boxes ---------- */
+  .grid{max-width:1100px;margin:16px auto 40px;padding:0 16px;
+        display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px}
+  .book{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;
+        display:flex;flex-direction:column;height:100%;box-shadow:0 2px 10px rgba(120,70,20,.07)}
+  .cover{aspect-ratio:3/4;width:100%;background:#f1e8d8;overflow:hidden;display:block}
+  .cover img{width:100%;height:100%;object-fit:cover;display:block}
+  .info{padding:14px 14px 0;flex:1;display:flex;flex-direction:column}
+  .title{font-size:18px;font-weight:700;line-height:1.35;height:calc(1.35em*2);
+         overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .sub{font-size:15px;color:var(--saffron-dark);font-weight:600;height:1.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .author{font-size:14px;color:var(--muted);margin-top:4px;height:1.5em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .meta{font-size:13px;color:var(--muted);margin-top:2px;height:1.5em}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+  .btn{height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:6px;
+       font:inherit;font-size:15px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .read{background:var(--saffron);color:#fff}
+  .read:hover{background:var(--saffron-dark)}
+  .dl{background:#fff;color:var(--saffron-dark);border:1.5px solid var(--saffron)}
+  .dl:hover{background:#fff4e8}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+
+  footer{text-align:center;color:var(--muted);font-size:14px;padding:22px 16px 30px;border-top:1px solid var(--line)}
+
+  @media (max-width:520px){
+    .grid{grid-template-columns:repeat(2,1fr);gap:12px;padding:0 10px}
+    .info{padding:10px 10px 0}
+    .title{font-size:15px}
+    .sub{font-size:13px}
+    .author,.meta{font-size:12px}
+    .btns{grid-template-columns:1fr;gap:8px;padding:10px}
+    .btn{height:40px;font-size:14px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mantra">॥ श्री महावीराय नमः ॥</div>
+  <h1>जैन समीक्षा</h1>
+  <p>धार्मिक ग्रंथ भंडार — ऑनलाइन पढ़ें, मुफ़्त डाउनलोड करें</p>
+  <div class="divider"></div>
+</header>
+
+<div class="tools">
+  <input id="q" class="search" type="search" placeholder="🔍 पुस्तक या लेखक का नाम खोजें…">
+  <div id="count" class="count"></div>
+</div>
+
+<main id="grid" class="grid"></main>
+
+<footer>© जैन समीक्षा · सभी पुस्तकें धर्म प्रभावना हेतु निःशुल्क</footer>
+
+<script src="books.js"></script>
+<script>
+  const grid = document.getElementById('grid');
+  const q = document.getElementById('q');
+  const count = document.getElementById('count');
+
+  function esc(s){ return String(s||'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function show(list){
+    count.textContent = 'कुल पुस्तकें: ' + list.length;
+    if(!list.length){ grid.innerHTML = '<div class="empty">कोई पुस्तक नहीं मिली।</div>'; return; }
+    grid.innerHTML = list.map(b => {
+      const readLink = 'reader.html?book=' + encodeURIComponent(b.file) + '&title=' + encodeURIComponent(b.title + ' — ' + (b.sub||''));
+      return `
+      <article class="book">
+        <a class="cover" href="${readLink}"><img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy"></a>
+        <div class="info">
+          <div class="title">${esc(b.title)}</div>
+          <div class="sub">${esc(b.sub)}</div>
+          <div class="author">${esc(b.author)}</div>
+          <div class="meta">${b.pages ? b.pages + ' पृष्ठ' : ''}</div>
+        </div>
+        <div class="btns">
+          <a class="btn read" href="${readLink}">📖 पढ़ें</a>
+          <a class="btn dl" href="${esc(b.file)}" download>⬇ डाउनलोड</a>
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  q.addEventListener('input', () => {
+    const t = q.value.trim().toLowerCase();
+    show(BOOKS.filter(b => (b.title+' '+b.sub+' '+b.author).toLowerCase().includes(t)));
+  });
+
+  show(BOOKS);
+</script>
+</body>
+</html>
