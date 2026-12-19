@@ -2,66 +2,71 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>पढ़ें — जैन समीक्षा</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root{--saffron:#c2570c;--dark:#9a3f06;--bar:56px}
+  :root{--saffron:#c2570c;--bar:56px;--foot:64px}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:"Noto Sans Devanagari",system-ui,sans-serif;background:#5b5149}
+  html,body{height:100%;overflow:hidden}
+  body{font-family:"Noto Sans Devanagari",system-ui,sans-serif;
+       background:radial-gradient(ellipse at center,#6b5a4c 0%,#3d322a 75%);}
 
-  /* ---------- Top bar (fixed height, fixed boxes) ---------- */
+  /* ---------- Top bar ---------- */
   .bar{position:fixed;top:0;left:0;right:0;height:var(--bar);background:var(--saffron);color:#fff;
        display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:0 10px;z-index:10;
-       box-shadow:0 2px 8px rgba(0,0,0,.25)}
-  .bar a,.bar button{height:38px;min-width:38px;border:0;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;
-       font:inherit;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;
-       padding:0 12px;text-decoration:none;cursor:pointer;white-space:nowrap}
-  .bar a:hover,.bar button:hover{background:rgba(255,255,255,.3)}
-  .name{font-size:16px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
-  .right{display:flex;gap:6px}
+       box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .bar a{height:38px;min-width:38px;border-radius:8px;background:rgba(255,255,255,.18);color:#fff;
+         font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;
+         padding:0 12px;text-decoration:none;white-space:nowrap}
+  .bar a:hover{background:rgba(255,255,255,.3)}
+  .name{font-size:16px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;text-align:center}
 
-  /* ---------- Bottom bar: page no. + zoom ---------- */
-  .foot{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);height:46px;background:rgba(30,22,16,.88);
-        color:#fff;border-radius:23px;display:flex;align-items:center;gap:6px;padding:0 8px;z-index:10;font-size:15px}
-  .foot button{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.15);color:#fff;font-size:18px;cursor:pointer}
-  .foot input{width:56px;height:32px;border:0;border-radius:6px;text-align:center;font:inherit;font-size:15px}
-  .foot .of{min-width:56px}
+  /* ---------- Book area ---------- */
+  #stage{position:fixed;top:var(--bar);bottom:var(--foot);left:0;right:0;display:flex;align-items:center;justify-content:center}
+  #book{margin:0 auto}
+  .pg{background:#fff;overflow:hidden}
+  .pg canvas{width:100%;height:100%;display:block}
+  .pg .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:#b9a99a;font-size:14px;background:#fbf7f1}
 
-  #pages{padding:calc(var(--bar) + 14px) 8px 80px;display:flex;flex-direction:column;align-items:center;gap:12px}
-  .page{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35);position:relative;max-width:100%}
-  .page canvas{display:block;width:100%;height:100%}
-  .page .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#a99;font-size:14px}
+  /* ---------- Bottom bar ---------- */
+  .foot{position:fixed;left:0;right:0;bottom:0;height:var(--foot);display:flex;align-items:center;justify-content:center;gap:10px;z-index:10}
+  .foot button{width:46px;height:46px;border:0;border-radius:50%;background:var(--saffron);color:#fff;font-size:22px;cursor:pointer;
+               box-shadow:0 2px 8px rgba(0,0,0,.35)}
+  .foot button:disabled{opacity:.4;cursor:default}
+  .pbox{height:42px;background:rgba(255,255,255,.95);border-radius:21px;display:flex;align-items:center;gap:6px;padding:0 14px;font-size:15px;color:#3b2a1d}
+  .pbox input{width:58px;height:30px;border:1px solid #d9c9b5;border-radius:6px;text-align:center;font:inherit;font-size:15px}
+  .pbox .of{min-width:44px}
 
-  #status{color:#fff;text-align:center;padding:calc(var(--bar) + 60px) 20px;font-size:17px}
-  .barwrap{width:240px;height:8px;background:rgba(255,255,255,.25);border-radius:4px;margin:14px auto 0;overflow:hidden}
+  #status{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:17px;text-align:center;padding:20px;z-index:5}
+  .barwrap{width:240px;height:8px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:14px;overflow:hidden}
   .barfill{height:100%;width:0;background:#f0b35a;transition:width .2s}
+  .hint{position:fixed;bottom:calc(var(--foot) + 6px);left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:13px;z-index:4}
 
-  @media (max-width:520px){
-    .dltxt{display:none}
-    .name{font-size:14px}
-  }
+  @media (max-width:520px){ .dltxt{display:none} .name{font-size:14px} }
 </style>
 </head>
 <body>
 
 <div class="bar">
-  <a href="index.html" title="वापस">← <span class="dltxt">&nbsp;सूची</span></a>
+  <a href="index.html" title="वापस">←<span class="dltxt">&nbsp;सूची</span></a>
   <div class="name" id="name">पुस्तक</div>
-  <div class="right"><a id="dl" href="#" download>⬇<span class="dltxt">&nbsp;डाउनलोड</span></a></div>
+  <a id="dl" href="#" download>⬇<span class="dltxt">&nbsp;डाउनलोड</span></a>
 </div>
 
 <div id="status">पुस्तक खुल रही है… कृपया प्रतीक्षा करें 🙏<div class="barwrap"><div class="barfill" id="fill"></div></div></div>
-<div id="pages"></div>
+
+<div id="stage"><div id="book"></div></div>
+<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए कोने को खींचें या ◀ ▶ दबाएँ</div>
 
 <div class="foot" id="foot" style="display:none">
-  <button id="zout" title="छोटा">−</button>
-  <input id="pg" type="number" min="1" value="1">
-  <span class="of" id="of">/ 0</span>
-  <button id="zin" title="बड़ा">+</button>
+  <button id="prev" title="पिछला पन्ना">◀</button>
+  <div class="pbox">पृष्ठ <input id="pg" type="number" min="1" value="1"><span class="of" id="of">/ 0</span></div>
+  <button id="next" title="अगला पन्ना">▶</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
 <script>
   pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -72,65 +77,88 @@
   document.title = title + ' — जैन समीक्षा';
   document.getElementById('dl').href = file;
 
-  const pagesEl = document.getElementById('pages');
   const status = document.getElementById('status');
   const pgInput = document.getElementById('pg');
-  let pdf, zoom = 1, baseW, ratio, observer;
-  const rendered = new Map();
+  let pdf, flip, pageEls = [], pw, ph;
+  const done = new Set(), busy = new Set();
 
-  function pageWidth(){ return Math.min(window.innerWidth - 16, 900) * zoom; }
+  /* Ek panna canvas par banana (sirf jab zaroorat ho) */
+  async function draw(i){
+    if(i < 0 || i >= pdf.numPages || done.has(i) || busy.has(i)) return;
+    busy.add(i);
+    try{
+      const page = await pdf.getPage(i + 1);
+      const v1 = page.getViewport({scale:1});
+      const scale = (pw / v1.width) * Math.min(window.devicePixelRatio || 1, 2) * 1.15;
+      const vp = page.getViewport({scale});
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
+      const el = pageEls[i];
+      el.innerHTML = ''; el.appendChild(c);
+      done.add(i);
+    }finally{ busy.delete(i); }
+  }
+  function around(i){ for(let k=i-2;k<=i+4;k++) draw(k); }
 
-  async function renderPage(n, box){
-    if(rendered.get(n)) return;
-    rendered.set(n, true);
-    const page = await pdf.getPage(n);
-    const cssW = box.clientWidth;
-    const vp1 = page.getViewport({scale:1});
-    const scale = cssW / vp1.width * Math.min(window.devicePixelRatio || 1, 2);
-    const vp = page.getViewport({scale});
-    const c = document.createElement('canvas');
-    c.width = vp.width; c.height = vp.height;
-    await page.render({canvasContext:c.getContext('2d'), viewport:vp}).promise;
-    box.innerHTML = ''; box.appendChild(c);
+  function update(i){
+    pgInput.value = i + 1;
+    document.getElementById('prev').disabled = i <= 0;
+    document.getElementById('next').disabled = i >= pdf.numPages - 1;
+    around(i);
+    try{ history.replaceState(null,'','#p' + (i+1)); }catch(e){}
   }
 
-  function build(){
-    pagesEl.innerHTML = ''; rendered.clear();
-    if(observer) observer.disconnect();
-    observer = new IntersectionObserver(es => es.forEach(e => {
-      if(e.isIntersecting) renderPage(+e.target.dataset.n, e.target);
-    }), {rootMargin:'800px 0px'});
-    const w = pageWidth();
-    for(let i=1;i<=pdf.numPages;i++){
+  function sizeBook(ratio){
+    const W = window.innerWidth - 16;
+    const H = window.innerHeight - 56 - 64 - 16;
+    const twoPage = W > 700 && W > H;          // computer: do panne, mobile: ek panna
+    ph = H; pw = ph / ratio;
+    const maxW = twoPage ? W / 2 : W;
+    if(pw > maxW){ pw = maxW; ph = pw * ratio; }
+    pw = Math.floor(pw); ph = Math.floor(ph);
+    return twoPage;
+  }
+
+  function buildBook(ratio, startAt){
+    const twoPage = sizeBook(ratio);
+    const book = document.getElementById('book');
+    book.innerHTML = '';
+    pageEls = [];
+    for(let i=0;i<pdf.numPages;i++){
       const d = document.createElement('div');
-      d.className = 'page'; d.dataset.n = i;
-      d.style.width = w + 'px'; d.style.height = (w*ratio) + 'px';
-      d.innerHTML = '<div class="ph">पृष्ठ ' + i + '</div>';
-      pagesEl.appendChild(d); observer.observe(d);
+      d.className = 'pg';
+      if(i === 0 || i === pdf.numPages - 1) d.dataset.density = 'hard';   // cover kadak
+      d.innerHTML = '<div class="ph">पृष्ठ ' + (i+1) + '</div>';
+      book.appendChild(d); pageEls.push(d);
     }
+    flip = new St.PageFlip(book, {
+      width: pw, height: ph, size: 'fixed',
+      showCover: true, usePortrait: !twoPage,
+      maxShadowOpacity: 0.45, flippingTime: 700,
+      mobileScrollSupport: false, startPage: startAt || 0
+    });
+    flip.loadFromHTML(pageEls);
+    flip.on('flip', e => update(e.data));
+    update(startAt || 0);
   }
 
-  function currentPage(){
-    const mid = window.scrollY + window.innerHeight/3;
-    for(const d of pagesEl.children){ if(d.offsetTop + d.offsetHeight > mid) return +d.dataset.n; }
-    return pdf.numPages;
-  }
-  function goTo(n){
-    n = Math.max(1, Math.min(pdf.numPages, n));
-    const d = pagesEl.children[n-1];
-    if(d) window.scrollTo({top:d.offsetTop - 70});
-  }
-  function setZoom(z){
-    const n = currentPage();
-    zoom = Math.max(.6, Math.min(2.5, z));
-    build(); goTo(n);
-  }
-
-  window.addEventListener('scroll', () => { if(pdf && document.activeElement!==pgInput) pgInput.value = currentPage(); }, {passive:true});
-  pgInput.addEventListener('change', () => goTo(+pgInput.value));
-  document.getElementById('zin').onclick = () => setZoom(zoom + .25);
-  document.getElementById('zout').onclick = () => setZoom(zoom - .25);
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => pdf && setZoom(zoom), 300); });
+  document.getElementById('prev').onclick = () => flip.flipPrev();
+  document.getElementById('next').onclick = () => flip.flipNext();
+  pgInput.addEventListener('change', () => {
+    const n = Math.max(1, Math.min(pdf.numPages, +pgInput.value || 1)) - 1;
+    around(n); flip.turnToPage(n); update(n);
+  });
+  document.addEventListener('keydown', e => {
+    if(!flip || document.activeElement === pgInput) return;
+    if(e.key === 'ArrowRight') flip.flipNext();
+    if(e.key === 'ArrowLeft') flip.flipPrev();
+  });
+  /* Screen ghoomne / size badalne par wahi panna khula rahe */
+  let rt; window.addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => { const n = flip ? flip.getCurrentPageIndex() : 0; location.hash = 'p' + (n+1); location.reload(); }, 400);
+  });
 
   if(!file){ status.textContent = 'कोई पुस्तक नहीं चुनी गई।'; }
   else {
@@ -140,12 +168,15 @@
       pdf = doc;
       const p1 = await pdf.getPage(1);
       const v = p1.getViewport({scale:1});
-      ratio = v.height / v.width;
-      status.style.display = 'none';
-      document.getElementById('foot').style.display = 'flex';
+      const m = location.hash.match(/p(\d+)/);
+      const start = m ? Math.max(0, Math.min(pdf.numPages - 1, +m[1] - 1)) : 0;
       document.getElementById('of').textContent = '/ ' + pdf.numPages;
       pgInput.max = pdf.numPages;
-      build();
+      status.style.display = 'none';
+      document.getElementById('foot').style.display = 'flex';
+      document.getElementById('hint').style.display = 'block';
+      setTimeout(() => document.getElementById('hint').style.display = 'none', 5000);
+      buildBook(v.height / v.width, start);
     }).catch(err => {
       status.innerHTML = 'पुस्तक नहीं खुल सकी। 🙏<br><br><a style="color:#ffd" href="'+file+'" download>यहाँ से डाउनलोड करें</a>';
       console.error(err);
