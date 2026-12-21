@@ -10,6 +10,15 @@
 
 const BOOKS = [
   {
+    title:  "महावीर के 100 प्रसंगों की 100 राहें",
+    sub:    "आगम के प्रसंग और आज के जीवन में उनका मूल्य",
+    author: "",
+    pages:  167,
+    file:   "mahavir-ke-100-prasang.pdf",
+    cover:  "mahavir-ke-100-prasang.jpg"
+  },
+
+  {
     title:  "जैन सम्यक् समीक्षा",
     sub:    "तत्व प्रवचन — भाग 2",
     author: "साध्वी डॉ. समीक्षा प्रभा",
