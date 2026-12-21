@@ -8,3 +8,5 @@
   Cache-Control: no-cache
 /books.json
   Cache-Control: no-cache
+/books/*/pages.json
+  Cache-Control: no-cache
