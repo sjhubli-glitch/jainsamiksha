@@ -14,6 +14,7 @@ const BOOKS = [
     sub:    "तत्व प्रवचन — भाग 2",
     author: "साध्वी डॉ. समीक्षा प्रभा",
     pages:  276,
+    slug:   "samyak-samiksha-bhag2",
     file:   "jain-samyak-samiksha-bhag-2.pdf",
     cover:  "jain-samyak-samiksha-bhag-2.jpg"
   },

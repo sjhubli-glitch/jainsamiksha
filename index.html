@@ -100,7 +100,7 @@
     count.textContent = 'कुल पुस्तकें: ' + list.length;
     if(!list.length){ grid.innerHTML = '<div class="empty">कोई पुस्तक नहीं मिली।</div>'; return; }
     grid.innerHTML = list.map(b => {
-      const readLink = 'reader.html?book=' + encodeURIComponent(b.file) + '&title=' + encodeURIComponent(b.title + ' — ' + (b.sub||''));
+      const readLink = b.slug ? 'viewer.html?b=' + encodeURIComponent(b.slug) : 'reader.html?book=' + encodeURIComponent(b.file) + '&title=' + encodeURIComponent(b.title + ' — ' + (b.sub||''));
       return `
       <article class="book">
         <a class="cover" href="${readLink}"><img src="${esc(b.cover)}" alt="${esc(b.title)}" loading="lazy"></a>
@@ -124,6 +124,7 @@
   });
 
   show(BOOKS);
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
 </html>

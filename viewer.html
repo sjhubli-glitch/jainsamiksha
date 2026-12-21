@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="manifest" href="manifest.json">
+<script>window.__BOOK=null</script>
+<meta name="theme-color" content="#7b2d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="कल्याणमन्दिर">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>कल्याणमन्दिर स्तोत्र — पूर्ण परिष्कृत संस्करण</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#f6ecd6;font-family:"Noto Sans Devanagari","Mangal",system-ui,sans-serif;color:#4a1f10;overflow:hidden}
+#top{height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#efe0bd;border-bottom:2px solid #c9a227}
+#top .r{flex-shrink:0}
+#top h1{margin:0;font-size:clamp(15px,3.6vw,20px);font-weight:700;white-space:normal;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#7b2d12;min-width:0;flex:1;padding-right:6px}
+#top .r{display:flex;gap:6px}
+.lnk{color:#7b2d12;background:#fff8e6;text-decoration:none;border:1px solid #c9a227;border-radius:8px;padding:7px 10px;font-size:15px;white-space:nowrap;cursor:pointer;font-family:inherit}
+#stage{height:calc(100% - 58px - 62px);display:flex;padding:8px;overflow:auto;background:#f6ecd6}
+#book{margin:auto;box-shadow:0 6px 24px rgba(74,31,16,.35)}
+#bar{height:62px;display:flex;align-items:center;justify-content:center;gap:8px;background:#efe0bd;border-top:2px solid #c9a227;padding:0 6px}
+#bar button,.rb{background:#7b2d12;color:#fff;border:1px solid #c9a227;border-radius:8px;height:42px;min-width:44px;font-size:18px;cursor:pointer;font-family:inherit}
+#bar input{width:58px;height:42px;border-radius:8px;border:1px solid #c9a227;background:#fff;color:#4a1f10;text-align:center;font-size:17px}
+#bar span{font-size:15px}
+.pg{background:#fff;overflow:hidden}
+.pg img{width:100%;height:100%;display:block;object-fit:fill;user-select:none;-webkit-user-drag:none}
+#reader{position:fixed;inset:0;background:#fffaf0;z-index:20;display:none;flex-direction:column}
+#reader.on{display:flex}
+#rtop{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#efe0bd;border-bottom:2px solid #c9a227}
+#rtop .t{flex:1;font-weight:700;color:#7b2d12;min-width:90px}
+#rbody{flex:1;overflow:auto;padding:14px 16px 40px;max-width:820px;width:100%;margin:0 auto;line-height:1.85}
+#rbody p{margin:0 0 14px}
+#rbody p.cur{background:#ffe9a8;border-radius:6px}
+#rnav{display:flex;gap:8px;justify-content:center;padding:8px;background:#efe0bd;border-top:2px solid #c9a227;flex-wrap:wrap}
+#rnote{font-size:14px;color:#a33;padding:4px 12px;text-align:center;display:none}
+.rb{padding:0 12px}
+.rb.on{background:#2e7d32}
+@media(max-width:520px){.lnk{padding:6px 6px;font-size:13px}#top h1{font-size:13px}#top .r{gap:3px}#bar{gap:4px;padding:0 3px}#bar button{min-width:38px;padding:0 4px;font-size:16px}#bar input{width:48px}#bar span{display:none}#hint{font-size:12px}}
+#hint{position:fixed;left:0;right:0;top:66px;text-align:center;font-size:14px;color:#fff;background:rgba(74,31,16,.75);padding:4px;pointer-events:none;z-index:5}
+</style>
+</head>
+<body>
+<div id="top"><h1 id="bt">📖</h1><div class="r"><a class="lnk" href="./">🏠</a><a class="lnk" id="fb" target="_blank" rel="noopener" href="#">💬 प्रतिक्रिया</a><button class="lnk" id="inst" style="display:none">📲 इंस्टॉल</button><button class="lnk" id="rd">📝 पाठ / 🔊 सुनें</button><a class="lnk" id="pdf" href="#" download>⬇ PDF</a></div></div>
+<div id="stage"><div id="book"></div></div>
+<div id="bar">
+<button id="first" title="पहला पन्ना">⏮</button>
+<button id="prev" title="पीछे">◀</button>
+<input id="num" type="number" min="1" max="999" value="1" inputmode="numeric">
+<span id="tot"></span>
+<button id="next" title="आगे">▶</button>
+<button id="zo" title="छोटा">🔍−</button>
+<button id="zi" title="बड़ा">🔍+</button>
+<button id="full" title="पूरी स्क्रीन">⛶</button>
+</div>
+<div id="hint">पन्ना पलटने के लिए किनारे से खींचिए या ◀ ▶ दबाइए · अक्षर छोटे लगें तो 🔍+ या 📝 पाठ दबाइए</div>
+<div id="reader">
+<div id="rtop"><span class="t" id="rt">पन्ना १</span>
+<button class="rb" id="am">A−</button><button class="rb" id="ap">A+</button>
+<button class="rb" id="sp">गति: 1×</button>
+<button class="rb" id="rc">✖ बंद</button></div>
+<div id="rnote"></div>
+<div id="rbody"></div>
+<div id="rnav"><button class="rb" id="rp">◀ पिछला</button><button class="rb" id="play">🔊 सुनें</button><button class="rb" id="rn">अगला ▶</button></div>
+</div>
+<script src="lib/page-flip.browser.js"></script>
+<script>
+fetch('books.json').then(function(r){return r.json()}).then(function(L){var s=new URLSearchParams(location.search).get('b')||'kalyanmandir';window.__BOOK=L.filter(function(b){return b.slug===s})[0]||{};main()}).catch(function(){window.__BOOK={};main()});
+function main(){
+var Q=new URLSearchParams(location.search),SLUG=Q.get('b')||'kalyanmandir',BASE='books/'+SLUG+'/',N=384,RATIO=841.89/595.3,rd=null,BT='कल्याणमन्दिर स्तोत्र';
+var meta=window.__BOOK||{};if(meta.pages)N=meta.pages;if(meta.title)BT=meta.title;if(meta.ratio)RATIO=meta.ratio;
+var Z=[1,1.3,1.6,2],zi=0;try{zi=Math.max(0,Math.min(3,parseInt(localStorage.getItem('zi'))||0))}catch(e){}
+var stage=document.getElementById('stage'),bookEl=document.getElementById('book');
+var w=stage.clientWidth-16,h=stage.clientHeight-16,wide=w>h*1.1;
+var ph=Math.min(h,(wide?w/2:w)*RATIO),pw=ph/RATIO;
+var s={w:Math.floor(pw*Z[zi]),h:Math.floor(ph*Z[zi]),wide:wide};
+bookEl.style.width=(wide?s.w*2:s.w)+'px';bookEl.style.height=s.h+'px';
+var pad=function(n){return('00'+n).slice(-3)};
+var pages=[];
+for(var i=1;i<=N;i++){var d=document.createElement('div');d.className='pg';bookEl.appendChild(d);pages.push(d)}
+var flip=new St.PageFlip(bookEl,{width:s.w,height:s.h,size:'fixed',showCover:true,usePortrait:true,maxShadowOpacity:.5,mobileScrollSupport:true,flippingTime:600,drawShadow:true,autoSize:false});
+flip.loadFromHTML(pages);
+var loaded={};
+function load(n){if(n<1||n>N||loaded[n])return;loaded[n]=1;var im=new Image();im.draggable=false;im.alt='पन्ना '+n;im.src=BASE+'pages/p-'+pad(n)+'.jpg';pages[n-1].appendChild(im)}
+function around(c){for(var k=c-4;k<=c+6;k++)load(k)}
+var num=document.getElementById('num');
+function cur(){return flip.getCurrentPageIndex()+1}
+function upd(){var c=cur();num.value=c;around(c);try{history.replaceState(null,'','#'+c)}catch(e){}if(rd&&rd.classList.contains('on')&&!speaking)showText(c)}
+flip.on('flip',upd);
+var start=parseInt((location.hash||'').slice(1))||1;
+around(start);if(start>1)flip.turnToPage(start-1);upd();
+document.getElementById('next').onclick=function(){flip.flipNext()};
+document.getElementById('prev').onclick=function(){flip.flipPrev()};
+document.getElementById('first').onclick=function(){flip.turnToPage(0);upd()};
+num.onchange=function(){var v=Math.max(1,Math.min(N,parseInt(num.value)||1));flip.turnToPage(v-1);upd()};
+document.getElementById('full').onclick=function(){var e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen();else if(document.exitFullscreen)document.exitFullscreen()};
+function setZ(d){var n=Math.max(0,Math.min(3,zi+d));if(n===zi)return;try{localStorage.setItem('zi',n)}catch(e){}location.reload()}
+document.getElementById('zi').onclick=function(){setZ(1)};
+document.getElementById('zo').onclick=function(){setZ(-1)};
+document.addEventListener('keydown',function(e){if(e.target===num)return;if(e.key==='ArrowRight')flip.flipNext();else if(e.key==='ArrowLeft')flip.flipPrev()});
+var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){location.reload()},500)});
+setTimeout(function(){var h=document.getElementById('hint');h.style.transition='opacity 1s';h.style.opacity=0},7000);
+
+/* ---------- पाठ और आवाज़ ---------- */
+rd=document.getElementById('reader');var rbody=document.getElementById('rbody'),rtitle=document.getElementById('rt'),rnote=document.getElementById('rnote');
+var T=null,rp=1,speaking=false,fs=26,rate=1,voice=null,token=0;
+var playBtn=document.getElementById('play');
+function loadT(cb){if(T)return cb();var x=new XMLHttpRequest();x.open('GET',BASE+'pages.json');x.onload=function(){T=JSON.parse(x.responseText);cb()};x.send()}
+function clean(t){return t.replace(/\u00a0+/g,' ').replace(/\s+/g,' ').trim()}
+function showText(p){
+  rp=p;rtitle.textContent='पन्ना '+p+' / '+N;rbody.style.fontSize=fs+'px';rbody.innerHTML='';
+  var L=T[p-1]||[];
+  if(!L.length){var e=document.createElement('p');e.style.opacity=.7;e.textContent='इस पन्ने पर चित्र है। (लिखा हुआ पाठ नहीं)';rbody.appendChild(e)}
+  L.forEach(function(t){var e=document.createElement('p');e.textContent=clean(t);rbody.appendChild(e)});
+  rbody.scrollTop=0;
+}
+function pickVoice(){
+  var v=speechSynthesis.getVoices()||[];
+  var hi=v.filter(function(x){return /^hi/i.test(x.lang)});
+  voice=hi[0]||null;
+  return voice;
+}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=pickVoice;pickVoice()}
+function chunks(t){
+  t=clean(t);var out=[],parts=t.split(/(?<=[।॥.?!;])\s+/);
+  parts.forEach(function(p){
+    while(p.length>170){var k=p.lastIndexOf(',',170);if(k<60)k=p.lastIndexOf(' ',170);if(k<40)k=170;out.push(p.slice(0,k+1));p=p.slice(k+1).trim()}
+    if(p)out.push(p)});
+  return out;
+}
+function stopSpeech(){token++;speaking=false;try{speechSynthesis.cancel()}catch(e){}playBtn.textContent='🔊 सुनें';playBtn.classList.remove('on')}
+function speakPage(p,myTok){
+  if(myTok!==token)return;
+  if(p>N){stopSpeech();return}
+  showText(p);try{flip.turnToPage(p-1);num.value=p;around(p)}catch(e){}
+  var L=T[p-1]||[];
+  if(!L.length){setTimeout(function(){speakPage(p+1,myTok)},300);return}
+  var paras=rbody.querySelectorAll('p'),pi=0;
+  function nextPara(){
+    if(myTok!==token)return;
+    if(pi>=L.length){speakPage(p+1,myTok);return}
+    var el=paras[pi];el.className='cur';el.scrollIntoView({block:'center',behavior:'smooth'});
+    var cs=chunks(L[pi]),ci=0;
+    function nextChunk(){
+      if(myTok!==token)return;
+      if(ci>=cs.length){el.className='';pi++;nextPara();return}
+      var u=new SpeechSynthesisUtterance(cs[ci++]);u.lang='hi-IN';if(voice)u.voice=voice;u.rate=rate;
+      u.onend=nextChunk;u.onerror=function(){if(myTok===token)nextChunk()};
+      speechSynthesis.speak(u);
+    }
+    nextChunk();
+  }
+  nextPara();
+}
+function startSpeech(){
+  if(!('speechSynthesis' in window)){rnote.style.display='block';rnote.textContent='इस ब्राउज़र में आवाज़ की सुविधा नहीं है। Chrome इस्तेमाल करें।';return}
+  pickVoice();
+  if(!voice){rnote.style.display='block';rnote.textContent='आपके फोन/कंप्यूटर में हिंदी आवाज़ नहीं मिली। फोन की Settings → Language/Text-to-speech में "हिन्दी" आवाज़ इंस्टॉल कीजिए। तब तक कोशिश कर रहा हूँ।'}
+  else rnote.style.display='none';
+  stopSpeech();speaking=true;playBtn.textContent='⏸ रोकें';playBtn.classList.add('on');
+  var tk=++token;speakPage(rp,tk);
+}
+playBtn.onclick=function(){if(speaking)stopSpeech();else startSpeech()};
+document.getElementById('rd').onclick=function(){loadT(function(){rd.classList.add('on');showText(cur())})};
+document.getElementById('rc').onclick=function(){stopSpeech();rd.classList.remove('on')};
+document.getElementById('rn').onclick=function(){var was=speaking;stopSpeech();var n=Math.min(N,rp+1);showText(n);try{flip.turnToPage(n-1);num.value=n;around(n)}catch(e){};if(was)startSpeech()};
+document.getElementById('rp').onclick=function(){var was=speaking;stopSpeech();var n=Math.max(1,rp-1);showText(n);try{flip.turnToPage(n-1);num.value=n;around(n)}catch(e){};if(was)startSpeech()};
+var tx=0,ty=0;
+rbody.addEventListener('touchstart',function(e){tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+rbody.addEventListener('touchend',function(e){var dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;
+  if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.8){document.getElementById(dx<0?'rn':'rp').click()}},{passive:true});
+document.getElementById('ap').onclick=function(){fs=Math.min(48,fs+4);rbody.style.fontSize=fs+'px'};
+document.getElementById('am').onclick=function(){fs=Math.max(16,fs-4);rbody.style.fontSize=fs+'px'};
+var rates=[0.8,1,1.2,1.5],ri=1,spb=document.getElementById('sp');
+spb.onclick=function(){ri=(ri+1)%rates.length;rate=rates[ri];spb.textContent='गति: '+rate+'×'};
+document.getElementById('pdf').href=meta.file||(BASE+'book.pdf');document.title=BT;document.getElementById('bt').textContent='📖 '+BT;
+var fb=document.getElementById('fb');
+function fbUpd(){var m='नमस्ते, '+BT+' (पन्ना '+cur()+') पर मेरी प्रतिक्रिया:\n';fb.href='https://wa.me/919379377771?text='+encodeURIComponent(m)}
+fbUpd();fb.addEventListener('click',fbUpd);fb.addEventListener('touchstart',fbUpd);
+var dp=null,ib=document.getElementById('inst');
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;ib.style.display=''});
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(ios&&!standalone)ib.style.display='';
+ib.onclick=function(){
+  if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;ib.style.display='none'})}
+  else alert('iPhone/iPad में: नीचे Share (⬆) दबाइए → "Add to Home Screen"।')
+};
+window.addEventListener('appinstalled',function(){ib.style.display='none'});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+document.getElementById('tot').textContent='/ '+N;
+}
+</script>
+</body>
+</html>
