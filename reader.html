@@ -64,6 +64,17 @@
   .zfoot button{height:46px;min-width:110px;border:0;border-radius:23px;background:var(--saffron);color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}
   .zfoot button:disabled{opacity:.4}
   @media (max-width:520px){ .pbox .lbl{display:none} .pbox{padding:0 10px} .foot{gap:8px} }
+
+  /* ---------- Sunein (awaaz) ---------- */
+  .foot .lbtn{background:#1e6fb0}
+  #lbar{position:fixed;left:50%;transform:translateX(-50%);bottom:72px;z-index:60;display:none;align-items:center;gap:8px;
+        height:48px;padding:0 8px 0 14px;background:rgba(20,40,70,.95);color:#fff;border-radius:24px;box-shadow:0 3px 12px rgba(0,0,0,.4);
+        font-size:15px;white-space:nowrap;max-width:calc(100% - 16px)}
+  #lbar.on{display:flex}
+  #lbar .lt{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  #lbar button{height:36px;min-width:36px;border:0;border-radius:18px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:15px;font-weight:600;padding:0 10px;cursor:pointer}
+  #lbar .stop{background:#c0392b}
+  @media (max-width:520px){ .foot .btxt{display:none} .foot .zbtn{width:46px;padding:0} }
   @media (max-width:520px){ .dltxt{display:none} .name{font-size:14px} }
 </style>
 </head>
@@ -78,13 +89,21 @@
 <div id="status">पुस्तक खुल रही है… कृपया प्रतीक्षा करें 🙏<div class="barwrap"><div class="barfill" id="fill"></div></div></div>
 
 <div id="stage"><div id="book"></div></div>
-<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए ◀ ▶ · पढ़ने के लिए 🔍 बड़ा दबाएँ</div>
+<div class="hint" id="hint" style="display:none">पन्ना पलटने के लिए ◀ ▶ · पढ़ने के लिए 🔍 · सुनने के लिए 🔊</div>
 
 <div class="foot" id="foot" style="display:none">
   <button id="prev" title="पिछला पन्ना">◀</button>
   <div class="pbox"><span class="lbl">पृष्ठ</span> <input id="pg" type="number" min="1" value="1"><span class="of" id="of">/ 0</span></div>
   <button id="next" title="अगला पन्ना">▶</button>
-  <button id="zopen" class="zbtn" title="पढ़ने के लिए बड़ा करें">🔍 बड़ा</button>
+  <button id="zopen" class="zbtn" title="पढ़ने के लिए बड़ा करें">🔍<span class="btxt">&nbsp;बड़ा</span></button>
+  <button id="lopen" class="zbtn lbtn" title="सुनें" style="display:none">🔊<span class="btxt">&nbsp;सुनें</span></button>
+</div>
+
+<div id="lbar">
+  <span class="lt" id="lt">🔊 पृष्ठ 1</span>
+  <button id="lspeed" title="गति">1×</button>
+  <button id="lpause" title="रोकें">⏸</button>
+  <button id="lstop" class="stop" title="बंद">⏹</button>
 </div>
 
 <div id="zoom">
@@ -176,7 +195,7 @@
       mobileScrollSupport: false, startPage: startAt || 0
     });
     flip.loadFromHTML(pageEls);
-    flip.on('flip', e => update(e.data));
+    flip.on('flip', e => { update(e.data); onUserPage(e.data); });
     update(startAt || 0);
   }
 
@@ -184,7 +203,7 @@
   document.getElementById('next').onclick = () => flip.flipNext();
   pgInput.addEventListener('change', () => {
     const n = Math.max(1, Math.min(pdf.numPages, +pgInput.value || 1)) - 1;
-    around(n); flip.turnToPage(n); update(n);
+    around(n); flip.turnToPage(n); update(n); onUserPage(n);
   });
   document.addEventListener('keydown', e => {
     if(!flip || document.activeElement === pgInput || zoomEl.classList.contains('on')) return;
@@ -224,7 +243,7 @@
     zPage = flip ? flip.getCurrentPageIndex() : 0;
     zoomEl.classList.add('on'); zRender(false);
   }
-  function zGo(d){ zPage = Math.max(0, Math.min(pdf.numPages-1, zPage + d)); zRender(false); }
+  function zGo(d){ zPage = Math.max(0, Math.min(pdf.numPages-1, zPage + d)); zRender(false); onUserPage(zPage); }
   document.getElementById('zopen').onclick = () => { if(window.innerWidth < 900 && !isFS()) goFS(); zOpen(); };
   document.getElementById('zclose').onclick = () => {
     zoomEl.classList.remove('on');
@@ -239,6 +258,94 @@
   /* Zoom wale roop ke touch peeche ki kitab tak na pahunchein */
   ['touchstart','touchmove','touchend'].forEach(t => zoomEl.addEventListener(t, e => e.stopPropagation()));
 
+
+  /* =================== SUNEIN: kitab padh kar sunana =================== */
+  let TEXT = null;                         // har panne ka text
+  const synth = window.speechSynthesis;
+  const L = {on:false, paused:false, page:0, chunks:[], ci:0, rate:1, voice:null, auto:false, wake:null};
+  const RATES = [0.8, 1, 1.2];
+  fetch(file.replace(/\.pdf$/i, '.json'), {cache:'no-cache'})
+    .then(r => r.ok ? r.json() : null)
+    .then(j => { if(j && j.pages && synth){ TEXT = j.pages; document.getElementById('lopen').style.display = ''; } })
+    .catch(() => {});
+
+  function pickVoice(){
+    const vs = synth.getVoices();
+    return vs.find(v => /^hi/i.test(v.lang) && /google/i.test(v.name)) || vs.find(v => /^hi/i.test(v.lang)) || null;
+  }
+  if(synth){ synth.onvoiceschanged = () => { L.voice = pickVoice(); }; L.voice = pickVoice(); }
+
+  function splitText(t){
+    const out = [];
+    (t || '').split(/\n+/).forEach(par => {
+      par.split(/(?<=[।?!])\s+/).forEach(sn => {
+        sn = sn.trim();
+        while(sn.length > 220){ let k = sn.lastIndexOf(' ', 220); if(k < 80) k = 220; out.push(sn.slice(0,k)); sn = sn.slice(k).trim(); }
+        if(sn.replace(/[\s\d\-–—.,।]/g,'').length) out.push(sn);
+      });
+    });
+    return out;
+  }
+  function curPage(){ return zoomEl.classList.contains('on') ? zPage : (flip ? flip.getCurrentPageIndex() : 0); }
+  function showPage(i){
+    L.auto = true;
+    if(zoomEl.classList.contains('on')){ zPage = i; zRender(false); }
+    else if(flip){ around(i); flip.turnToPage(i); update(i); }
+    setTimeout(() => L.auto = false, 300);
+  }
+  function setLabel(){
+    document.getElementById('lt').textContent = (L.paused ? '⏸ ' : '🔊 ') + 'पृष्ठ ' + (L.page + 1);
+    document.getElementById('lpause').textContent = L.paused ? '▶' : '⏸';
+    document.getElementById('lspeed').textContent = ({0.8:'धीमा',1:'1×',1.2:'तेज़'})[L.rate];
+  }
+  function startPage(i){
+    while(i < TEXT.length && !splitText(TEXT[i]).length) i++;   // khaali panne chhodo
+    if(i >= TEXT.length){ lStop(); return; }
+    L.page = i; L.chunks = splitText(TEXT[i]); L.ci = 0;
+    if(curPage() !== i) showPage(i);
+    setLabel(); speakNext();
+  }
+  function speakNext(){
+    if(!L.on || L.paused) return;
+    if(L.ci >= L.chunks.length){ startPage(L.page + 1); return; }
+    const u = new SpeechSynthesisUtterance(L.chunks[L.ci]);
+    u.lang = 'hi-IN'; if(L.voice) u.voice = L.voice; u.rate = L.rate;
+    u.onend = () => { if(u._dead) return; L.ci++; speakNext(); };
+    u.onerror = () => { if(u._dead) return; L.ci++; setTimeout(speakNext, 100); };
+    L.cur = u; synth.speak(u);
+  }
+  function killCurrent(){ if(L.cur) L.cur._dead = true; synth.cancel(); }
+  async function lStart(){
+    if(!TEXT) return;
+    killCurrent();
+    L.on = true; L.paused = false;
+    document.getElementById('lbar').classList.add('on');
+    try{ if(navigator.wakeLock) L.wake = await navigator.wakeLock.request('screen'); }catch(e){}
+    if(!L.voice) L.voice = pickVoice();
+    startPage(curPage());
+  }
+  function lStop(){
+    L.on = false; L.paused = false; killCurrent();
+    document.getElementById('lbar').classList.remove('on');
+    try{ if(L.wake) L.wake.release(); }catch(e){} L.wake = null;
+  }
+  document.getElementById('lopen').onclick = () => L.on ? lStop() : lStart();
+  document.getElementById('lstop').onclick = lStop;
+  document.getElementById('lpause').onclick = () => {
+    if(!L.on) return;
+    L.paused = !L.paused;
+    if(L.paused) killCurrent(); else speakNext();       // wahi vakya dobara se
+    setLabel();
+  };
+  document.getElementById('lspeed').onclick = () => {
+    L.rate = RATES[(RATES.indexOf(L.rate) + 1) % RATES.length];
+    setLabel();
+    if(L.on && !L.paused){ killCurrent(); speakNext(); }
+  };
+  /* Padhte samay khud panna badla to naye panne se padhna shuru */
+  function onUserPage(i){
+    if(L.on && !L.auto && i !== L.page){ killCurrent(); L.paused = false; startPage(i); }
+  }
 
   /* ---------- Poori screen (address bar chhupana) ---------- */
   function isFS(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); }
@@ -287,6 +394,7 @@
       console.error(err);
     });
   }
+  window.addEventListener('pagehide', () => { try{ synth && synth.cancel(); }catch(e){} });
 </script>
 </body>
 </html>
