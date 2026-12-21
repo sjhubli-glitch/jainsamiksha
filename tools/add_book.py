@@ -35,13 +35,14 @@ if a.docx:
         ppr=re.search(r'<w:pPr>.*?</w:pPr>',pxml,flags=re.S);ppr=ppr.group() if ppr else ''
         kind=''
         if '<w:pBdr>' in ppr or '<w:shd' in ppr: kind='q'
-        if '<w:keepNext/>' in ppr and not kind: kind='h'
+        if re.search(r'<w:pStyle w:val="(Heading|Title)',ppr): kind='h'
+        elif '<w:keepNext' in ppr and not kind: kind='h'
         out=''
         for r in re.findall(r'<w:r>.*?</w:r>|<w:r [^>]*>.*?</w:r>',pxml,flags=re.S):
             t=html.unescape(''.join(re.findall(r'<w:t[^>]*>([^<]*)</w:t>',r)))
             if not t: continue
             rp=re.search(r'<w:rPr>.*?</w:rPr>',r,flags=re.S);rp=rp.group() if rp else ''
-            bold='<w:b/>' in rp
+            bold=bool(re.search(r'<w:b/>|<w:b w:val="(1|true)"',rp))
             out+=('\x01'+t+'\x02') if bold else t
         out=out.replace('\x02\x01','')
         plain=re.sub(r'[\x01\x02]','',out).strip()
@@ -89,6 +90,9 @@ else:
         res.append([' '.join(cur)] if cur else [])
 json.dump(res,open(os.path.join(d,'pages.json'),'w',encoding='utf8'),ensure_ascii=False,separators=(',',':'))
 bj=os.path.join(root,'books.json');L=json.load(open(bj,encoding='utf8')) if os.path.exists(bj) else []
-L=[b for b in L if b['slug']!=a.slug]+[{"slug":a.slug,"title":a.title,"subtitle":a.subtitle,"pages":n,"ratio":round(ratio,4)}]
+entry={"slug":a.slug,"title":a.title,"subtitle":a.subtitle,"pages":n,"ratio":round(ratio,4)}
+idx=[i for i,b in enumerate(L) if b['slug']==a.slug]
+if idx: L[idx[0]]=entry   # पुरानी किताब अपनी जगह पर ही बदलती है
+else: L.append(entry)
 json.dump(L,open(bj,'w',encoding='utf8'),ensure_ascii=False,indent=1)
 print('जुड़ गई:',a.slug,n,'पन्ने। अब git add -A; git commit; git push करें।')
