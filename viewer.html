@@ -34,6 +34,9 @@ html,body{margin:0;height:100%;background:#f6ecd6;font-family:"Noto Sans Devanag
 #rtop .t{flex:1;font-weight:700;color:#7b2d12;min-width:90px}
 #rbody{flex:1;overflow:auto;padding:14px 16px 40px;max-width:820px;width:100%;margin:0 auto;line-height:1.85}
 #rbody p{margin:0 0 14px}
+#rbody p.h{font-weight:700;color:#7b2d12;margin-top:24px}
+#rbody p.q{background:#fbf0d4;border-left:5px solid #c9a227;padding:8px 12px;border-radius:6px}
+#rbody b{font-weight:700;color:#7b2d12}
 #rbody p.cur{background:#ffe9a8;border-radius:6px}
 #rnav{display:flex;gap:8px;justify-content:center;padding:8px;background:#efe0bd;border-top:2px solid #c9a227;flex-wrap:wrap}
 #rnote{font-size:14px;color:#a33;padding:4px 12px;text-align:center;display:none}
@@ -109,12 +112,18 @@ rd=document.getElementById('reader');var rbody=document.getElementById('rbody'),
 var T=null,rp=1,speaking=false,fs=26,rate=1,voice=null,token=0;
 var playBtn=document.getElementById('play');
 function loadT(cb){if(T)return cb();var x=new XMLHttpRequest();x.open('GET',BASE+'pages.json');x.onload=function(){T=JSON.parse(x.responseText);cb()};x.send()}
+function marked(t){return /^§[hq]\|/.test(t)||t.indexOf('<b>')>-1}
+function body(t){return t.replace(/^§[hq]\|/,'')}
+function toPlain(t){if(!marked(t))return t;var d=document.createElement('div');d.innerHTML=body(t).replace(/<(?!\/?b>)/g,'&lt;');return d.textContent}
 function clean(t){return t.replace(/\u00a0+/g,' ').replace(/\s+/g,' ').trim()}
 function showText(p){
   rp=p;rtitle.textContent='पन्ना '+p+' / '+N;rbody.style.fontSize=fs+'px';rbody.innerHTML='';
   var L=T[p-1]||[];
   if(!L.length){var e=document.createElement('p');e.style.opacity=.7;e.textContent='इस पन्ने पर चित्र है। (लिखा हुआ पाठ नहीं)';rbody.appendChild(e)}
-  L.forEach(function(t){var e=document.createElement('p');e.textContent=clean(t);rbody.appendChild(e)});
+  L.forEach(function(t){var e=document.createElement('p');
+    if(marked(t)){var k=(t.match(/^§([hq])\|/)||[])[1];if(k)e.className=k;e.innerHTML=body(t).replace(/<(?!\/?b>)/g,'&lt;').replace(/\u00a0+/g,' ')}
+    else e.textContent=clean(t);
+    rbody.appendChild(e)});
   rbody.scrollTop=0;
 }
 function pickVoice(){
@@ -142,11 +151,11 @@ function speakPage(p,myTok){
   function nextPara(){
     if(myTok!==token)return;
     if(pi>=L.length){speakPage(p+1,myTok);return}
-    var el=paras[pi];el.className='cur';el.scrollIntoView({block:'center',behavior:'smooth'});
-    var cs=chunks(L[pi]),ci=0;
+    var el=paras[pi];el.classList.add('cur');el.scrollIntoView({block:'center',behavior:'smooth'});
+    var cs=chunks(toPlain(L[pi])),ci=0;
     function nextChunk(){
       if(myTok!==token)return;
-      if(ci>=cs.length){el.className='';pi++;nextPara();return}
+      if(ci>=cs.length){el.classList.remove('cur');pi++;nextPara();return}
       var u=new SpeechSynthesisUtterance(cs[ci++]);u.lang='hi-IN';if(voice)u.voice=voice;u.rate=rate;
       u.onend=nextChunk;u.onerror=function(){if(myTok===token)nextChunk()};
       speechSynthesis.speak(u);
